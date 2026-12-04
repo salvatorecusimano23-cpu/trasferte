@@ -1,6 +1,11 @@
 {
-  "name": "trasferte-pro",
+  "name": "registro-trasferte-pro",
   "version": "1.0.0",
+  "description": "App per la gestione delle trasferte camionisti (Norman, Shneiderman, ISO 9241-110)",
+  "main": "index.js",
+  "scripts": {
+    "build": "echo 'Build web assets ready'"
+  },
   "dependencies": {
     "@capacitor/android": "^6.0.0",
     "@capacitor/cli": "^6.0.0",
