@@ -27,8 +27,11 @@ jobs:
       - name: Installa dipendenze Capacitor
         run: npm install
 
-      - name: Inizializza piattaforma Android
+      - name: Configura e inizializza Android
         run: |
+          if [ ! -f "capacitor.config.json" ]; then
+            npx cap init "Registro Trasferte Pro" "it.camionista.trasfertepro" --web-dir="www"
+          fi
           if [ ! -d "android" ]; then
             npx cap add android
           fi
