@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Registro Trasferte Pro — Gestione Viaggi & Indennità</title>
+    <!-- Caricamento Tailwind CSS per lo styling responsive e mobile-first -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter per massima leggibilità ad alto contrasto -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons per icone chiare e ad alta affordance -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        cab: {
+                            bg: '#090D16',       // Nero profondo anti-abbagliamento notturno
+                            card: '#131B2E',     // Grigio-blu scuro ad alto contrasto
+                            elevated: '#1E293B', // Superficie rialzata per pulsanti/input
+                            border: '#2E3B52',   // Bordi netti per separazione visiva
+                            amber: '#F59E0B',    // Giallo ambrato (Da farsi pagare / Attenzione)
+                            emerald: '#10B981',  // Verde smeraldo (Pagata / Guadagno Live)
+                            blue: '#3B82F6',     // Blu primario (Azione / Navigazione)
+                            rose: '#F43F5E'      // Rosso corallo (Eliminazione / Errore)
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-cab-bg text-slate-100 font-sans antialiased selection:bg-cab-emerald selection:text-slate-950 pb-28">
+
+    <!-- Contenitore Principale Mobile-First centrato nella zona ergonomica del pollice -->
+    <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative">
+
+        <!-- HEADER FISSO: Autodescrittività (ISO 9241) e accesso rapido alla Tariffa Giornaliera -->
+        <header class="sticky top-0 z-30 bg-cab-bg/95 backdrop-blur-md border-b border-cab-border px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-cab-emerald/20 border border-cab-emerald/40 flex items-center justify-center text-cab-emerald shadow-inner">
+                    <i data-lucide="truck" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold tracking-tight text-white leading-tight">Trasferte Pro</h1>
+                    <p id="header-subtitle" class="text-xs text-slate-400 font-medium">Cruscotto & Guadagni</p>
+                </div>
+            </div>
+
+            <!-- Pillola Tariffa Giornaliera sempre visibile e modificabile con 1 tap -->
+            <button onclick="openRateSetupModal(true)" aria-label="Modifica quanto ti viene pagato al giorno"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cab-elevated hover:bg-slate-700 active:scale-95 border border-cab-border text-xs font-extrabold text-cab-emerald transition-all shadow">
+                <i data-lucide="coins" class="w-4 h-4"></i>
+                <span id="header-daily-rate">€ 46,48/g</span>
+                <i data-lucide="pencil" class="w-3 h-3 text-slate-400 ml-0.5"></i>
+            </button>
+        </header>
+
+        <!-- CONTENUTO PRINCIPALE (Gestito dalle 3 Schede del Menu Inferiore) -->
+        <main class="flex-1 px-4 pt-4 space-y-4">
+
+            <!-- ===================================================================== -->
+            <!-- SCHEDA 1: IN VIAGGIO (Cruscotto Live, Complimenti & Avvio/Stop 1-Tap) -->
+            <!-- ===================================================================== -->
+            <div id="view-live" class="space-y-4">
+
+                <!-- Banner Complimenti & Motivazione Dinamica -->
+                <div id="motivation-banner" class="bg-gradient-to-r from-emerald-950/80 via-cab-card to-cab-card border border-cab-emerald/40 rounded-2xl p-3.5 flex items-center gap-3 shadow-md">
+                    <div class="w-10 h-10 rounded-xl bg-cab-emerald/20 text-cab-emerald flex items-center justify-center shrink-0">
+                        <i data-lucide="award" class="w-6 h-6"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p id="motivation-title" class="text-xs font-extrabold uppercase tracking-wider text-cab-emerald">Ottimo lavoro su strada!</p>
+                        <p id="motivation-text" class="text-xs text-slate-200 font-medium mt-0.5 leading-snug">
+                            Ogni chilometro che percorri costruisce il tuo guadagno. Continua così!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- CRUSCOTTO PRINCIPALE: Trasferta in Corso (Fatturato Live) OPPURE Avvio Rapido -->
+                <section id="live-hero-container" aria-label="Stato trasferta in tempo reale">
+                    <!-- Popolato dinamicamente via JavaScript -->
+                </section>
+
+                <!-- RIEPILOGO ECONOMICO IMMEDIATO (Riduzione carico memoria - Shneiderman #8) -->
+                <section aria-label="Riepilogo soldi da incassare e già pagati" class="grid grid-cols-2 gap-3">
+                    <button onclick="switchTab('history', 'unpaid')"
+                        class="text-left bg-cab-card hover:bg-slate-800/80 active:scale-[0.98] border-2 border-cab-amber/50 rounded-2xl p-3.5 shadow-lg transition-all">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-cab-amber">Da farsi pagare</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-cab-amber"></i>
+                        </div>
+                        <div id="live-total-unpaid" class="text-2xl font-extrabold text-white tracking-tight">€ 0,00</div>
+                        <div id="live-count-unpaid" class="text-xs text-slate-400 mt-1 font-medium">0 trasferte</div>
+                    </button>
+
+                    <button onclick="switchTab('history', 'paid')"
+                        class="text-left bg-cab-card hover:bg-slate-800/80 active:scale-[0.98] border border-cab-emerald/40 rounded-2xl p-3.5 shadow-lg transition-all">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-cab-emerald">Già pagate</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-cab-emerald"></i>
+                        </div>
+                        <div id="live-total-paid" class="text-2xl font-extrabold text-white tracking-tight">€ 0,00</div>
+                        <div id="live-count-paid" class="text-xs text-slate-400 mt-1 font-medium">0 trasferte</div>
+                    </button>
+                </section>
+
+            </div>
+
+            <!-- ===================================================================== -->
+            <!-- SCHEDA 2: CRONOLOGIA (Elenco filtrabile & Cambio Stato Pagamento)     -->
+            <!-- ===================================================================== -->
+            <div id="view-history" class="hidden space-y-4">
+
+                <!-- Intestazione Cronologia + Pulsante Aggiungi Passata -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-white">Cronologia Viaggi</h2>
+                        <p class="text-xs text-slate-400">Segna pagate o modifica date e tariffa</p>
+                    </div>
+                    <button onclick="openManualTripModal()"
+                        class="px-3.5 py-2.5 rounded-xl bg-cab-blue hover:bg-blue-500 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Aggiungi Passata</span>
+                    </button>
+                </div>
+
+                <!-- Riepilogo Compatto nella Cronologia -->
+                <div class="grid grid-cols-2 gap-2.5 bg-cab-card border border-cab-border rounded-2xl p-3">
+                    <div class="border-r border-cab-border pr-2">
+                        <span class="text-[11px] font-bold text-cab-amber uppercase block">Da Incassare</span>
+                        <span id="hist-total-unpaid" class="text-lg font-extrabold text-white">€ 0,00</span>
+                    </div>
+                    <div class="pl-1">
+                        <span class="text-[11px] font-bold text-cab-emerald uppercase block">Già Incassato</span>
+                        <span id="hist-total-paid" class="text-lg font-extrabold text-white">€ 0,00</span>
+                    </div>
+                </div>
+
+                <!-- Filtri Segmented Control (Tutte / Da Pagare / Pagate) -->
+                <div class="grid grid-cols-3 gap-1.5 bg-cab-card p-1.5 rounded-2xl border border-cab-border" role="tablist">
+                    <button onclick="setHistoryFilter('all')" id="filter-all" role="tab"
+                        class="py-2.5 px-2 rounded-xl text-xs font-extrabold transition-all text-center">
+                        Tutte (<span id="badge-all">0</span>)
+                    </button>
+                    <button onclick="setHistoryFilter('unpaid')" id="filter-unpaid" role="tab"
+                        class="py-2.5 px-2 rounded-xl text-xs font-bold transition-all text-center">
+                        Da Pagare (<span id="badge-unpaid">0</span>)
+                    </button>
+                    <button onclick="setHistoryFilter('paid')" id="filter-paid" role="tab"
+                        class="py-2.5 px-2 rounded-xl text-xs font-bold transition-all text-center">
+                        Pagate (<span id="badge-paid">0</span>)
+                    </button>
+                </div>
+
+                <!-- Lista Card Trasferte -->
+                <div id="trips-list" class="space-y-3 pb-4">
+                    <!-- Popolato dinamicamente via JavaScript -->
+                </div>
+            </div>
+
+            <!-- ===================================================================== -->
+            <!-- SCHEDA 3: TARIFFA & UX (Impostazione Paga & Criteri Norman/ISO)       -->
+            <!-- ===================================================================== -->
+            <div id="view-settings" class="hidden space-y-4 pb-4">
+
+                <!-- Card Modifica Paga Giornaliera -->
+                <div class="bg-cab-card border border-cab-border rounded-2xl p-4 space-y-3 shadow-lg">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-cab-emerald/20 text-cab-emerald flex items-center justify-center shrink-0">
+                            <i data-lucide="wallet" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-extrabold text-white">La tua Tariffa Giornaliera</h2>
+                            <p class="text-xs text-slate-400">Usata per calcolare quanto fatturi mentre viaggi</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-cab-bg border border-cab-border rounded-xl p-3.5 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-400 block">Importo attuale al giorno</span>
+                            <span id="settings-daily-rate" class="text-2xl font-extrabold text-cab-emerald">€ 46,48</span>
+                        </div>
+                        <button onclick="openRateSetupModal(true)"
+                            class="px-4 py-2.5 rounded-xl bg-cab-blue hover:bg-blue-500 active:scale-95 text-white text-xs font-extrabold transition">
+                            Cambia Importo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scheda Criteri Ergonomici (Don Norman, Ben Shneiderman & ISO 9241-110) -->
+                <div class="bg-cab-card border border-cab-border rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center gap-2.5 border-b border-cab-border pb-2.5">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-cab-emerald"></i>
+                        <div>
+                            <h3 class="text-sm font-extrabold text-white">Progettazione Ergonomica & ISO 9241-110</h3>
+                            <p class="text-[11px] text-slate-400">Don Norman • 8 Regole d'Oro di Shneiderman</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+                        <div class="bg-cab-elevated/70 p-3 rounded-xl border border-cab-border">
+                            <strong class="text-cab-blue block mb-1">1. Principi di Don Norman</strong>
+                            Affordance immediata con pulsanti grandi nella zona pollice, mapping cromatico naturale (Ambra = da incassare, Verde = pagata), feedback istantaneo con contatore live e vincoli anti-errore.
+                        </div>
+                        <div class="bg-cab-elevated/70 p-3 rounded-xl border border-cab-border">
+                            <strong class="text-cab-amber block mb-1">2. 8 Regole d'Oro di Ben Shneiderman</strong>
+                            Scorciatoie 1-tap ("Parti Ora", tariffe CCNL preimpostate), funzione <strong>ANNULLA (Undo)</strong> su ogni azione per eliminare l'ansia da errore e riduzione del carico di memoria con totali sempre visibili.
+                        </div>
+                        <div class="bg-cab-elevated/70 p-3 rounded-xl border border-cab-border">
+                            <strong class="text-cab-emerald block mb-1">3. Norma ISO 9241-110</strong>
+                            Adeguatezza al compito di guida (tema scuro anti-abbagliamento notturno), autodescrittività totale con linguaggio diretto e tolleranza agli errori.
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex justify-between items-center border-t border-cab-border">
+                        <button onclick="resetDemoData()" class="text-xs font-semibold text-slate-400 hover:text-white underline py-1">
+                            Ripristina dati di esempio
+                        </button>
+                        <span class="text-[11px] text-slate-500 font-medium">Dati salvati sul telefono</span>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- ===================================================================== -->
+        <!-- MENU DI NAVIGAZIONE IN BASSO (BOTTOM TAB BAR - ZONA POLLICE)          -->
+        <!-- ===================================================================== -->
+        <nav aria-label="Menu principale di navigazione"
+            class="fixed bottom-0 left-0 right-0 z-30 bg-cab-card/95 backdrop-blur-md border-t border-cab-border px-2 py-2 shadow-2xl">
+            <div class="max-w-md mx-auto grid grid-cols-3 gap-1.5">
+                <!-- Tab 1: In Viaggio -->
+                <button onclick="switchTab('live')" id="tab-btn-live"
+                    class="flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition-all active:scale-95">
+                    <div class="relative">
+                        <i data-lucide="navigation" class="w-6 h-6"></i>
+                        <span id="nav-live-dot" class="hidden absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-cab-emerald animate-ping"></span>
+                    </div>
+                    <span class="text-xs font-extrabold mt-1">In Viaggio</span>
+                </button>
+
+                <!-- Tab 2: Cronologia -->
+                <button onclick="switchTab('history')" id="tab-btn-history"
+                    class="flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition-all active:scale-95">
+                    <div class="relative">
+                        <i data-lucide="history" class="w-6 h-6"></i>
+                        <span id="nav-unpaid-badge" class="hidden absolute -top-1.5 -right-3 px-1.5 py-0.2 rounded-full bg-cab-amber text-slate-950 text-[10px] font-extrabold">0</span>
+                    </div>
+                    <span class="text-xs font-extrabold mt-1">Cronologia</span>
+                </button>
+
+                <!-- Tab 3: Tariffa & UX -->
+                <button onclick="switchTab('settings')" id="tab-btn-settings"
+                    class="flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition-all active:scale-95">
+                    <i data-lucide="sliders-horizontal" class="w-6 h-6"></i>
+                    <span class="text-xs font-extrabold mt-1">Tariffa & UX</span>
+                </button>
+            </div>
+        </nav>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- CONTENITORE NOTIFICHE / TOAST CON UNDO (Shneiderman #6)                   -->
+    <!-- ========================================================================= -->
+    <div id="toast-container" aria-live="polite"
+        class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none space-y-2">
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODALE 1: RICHIESTA TARIFFA GIORNALIERA ALL'APERTURA ("Quanto prendi?")   -->
+    <!-- ========================================================================= -->
+    <div id="rate-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-cab-card border-2 border-cab-emerald/50 w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-5">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-cab-emerald/20 border border-cab-emerald/40 text-cab-emerald flex items-center justify-center mx-auto">
+                    <i data-lucide="coins" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-xl font-extrabold text-white">Benvenuto a bordo! 🚛</h2>
+                <p class="text-sm text-slate-300 font-medium">
+                    Quanto ti viene pagato <strong>un giorno di trasferta</strong>?
+                </p>
+            </div>
+
+            <form onsubmit="saveDailyRate(event)" class="space-y-4">
+                <div>
+                    <label for="daily-rate-input" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 text-center">
+                        Indennità Giornaliera (€ / giorno)
+                    </label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-extrabold text-cab-emerald">€</span>
+                        <input type="number" step="0.01" min="1" required id="daily-rate-input" value="46.48"
+                            class="w-full bg-cab-elevated border-2 border-cab-border focus:border-cab-emerald rounded-2xl pl-11 pr-4 py-4 text-3xl font-extrabold text-white text-center outline-none">
+                    </div>
+                </div>
+
+                <!-- Scorciatoie CCNL / Forfait (Shneiderman #4 - Scorciatoie per utenti frequenti) -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="selectPresetRate(46.48)"
+                        class="p-2.5 rounded-xl bg-cab-bg hover:bg-slate-800 border border-cab-border text-center transition active:scale-95">
+                        <span class="block text-sm font-extrabold text-white">€ 46,48</span>
+                        <span class="block text-[10px] text-slate-400">CCNL Italia</span>
+                    </button>
+                    <button type="button" onclick="selectPresetRate(60.00)"
+                        class="p-2.5 rounded-xl bg-cab-bg hover:bg-slate-800 border border-cab-border text-center transition active:scale-95">
+                        <span class="block text-sm font-extrabold text-white">€ 60,00</span>
+                        <span class="block text-[10px] text-slate-400">Forfait</span>
+                    </button>
+                    <button type="button" onclick="selectPresetRate(77.47)"
+                        class="p-2.5 rounded-xl bg-cab-bg hover:bg-slate-800 border border-cab-border text-center transition active:scale-95">
+                        <span class="block text-sm font-extrabold text-white">€ 77,47</span>
+                        <span class="block text-[10px] text-slate-400">CCNL Estero</span>
+                    </button>
+                </div>
+
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" id="cancel-rate-btn" onclick="closeRateSetupModal()"
+                        class="hidden w-1/3 py-3.5 rounded-xl bg-cab-elevated border border-cab-border text-slate-300 font-bold text-sm active:scale-95 transition">
+                        Annulla
+                    </button>
+                    <button type="submit"
+                        class="flex-1 py-4 rounded-2xl bg-cab-emerald hover:bg-emerald-400 text-slate-950 font-extrabold text-base shadow-lg flex items-center justify-center gap-2 active:scale-95 transition">
+                        <i data-lucide="check" class="w-5 h-5 stroke-[3]"></i>
+                        <span>Conferma Tariffa</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODALE 2: COMPLIMENTI AL RIENTRO & SCELTA STATO PAGAMENTO                 -->
+    <!-- ========================================================================= -->
+    <div id="celebration-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-cab-card border-2 border-cab-emerald w-full max-w-md rounded-3xl p-6 shadow-2xl text-center space-y-5">
+            <div class="w-16 h-16 rounded-2xl bg-cab-emerald/20 border border-cab-emerald text-cab-emerald flex items-center justify-center mx-auto">
+                <i data-lucide="trophy" class="w-9 h-9"></i>
+            </div>
+
+            <div class="space-y-1.5">
+                <span class="inline-block px-3 py-1 rounded-full bg-cab-emerald/20 text-cab-emerald text-xs font-extrabold uppercase tracking-wider">
+                    Complimenti per il viaggio! 🎉
+                </span>
+                <h2 class="text-2xl font-extrabold text-white">Bentornato alla base!</h2>
+                <p id="celebration-route" class="text-xs text-slate-400 font-medium">Trasferta completata</p>
+            </div>
+
+            <div class="bg-cab-bg border border-cab-border rounded-2xl p-4">
+                <span class="text-xs text-slate-400 uppercase font-bold block">Hai maturato in questo viaggio</span>
+                <div id="celebration-amount" class="text-4xl font-extrabold text-cab-emerald mt-1">€ 0,00</div>
+            </div>
+
+            <div class="space-y-2.5 text-left">
+                <p class="text-xs font-bold text-slate-300 text-center">Questa trasferta ti è già stata pagata?</p>
+                <div class="grid grid-cols-1 gap-2.5">
+                    <button onclick="finalizeCompletedTrip('unpaid')"
+                        class="w-full py-3.5 px-4 rounded-2xl bg-cab-amber hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition">
+                        <i data-lucide="clock" class="w-5 h-5"></i>
+                        <span>NO, DA FARSI PAGARE (Segna in sospeso)</span>
+                    </button>
+                    <button onclick="finalizeCompletedTrip('paid')"
+                        class="w-full py-3.5 px-4 rounded-2xl bg-cab-emerald hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        <span>SÌ, GIÀ PAGATA (Incassata)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODALE 3: PARTENZA RAPIDA, INSERIMENTO PASSATA O MODIFICA VIAGGIO         -->
+    <!-- ========================================================================= -->
+    <div id="trip-modal" class="fixed inset-0 z-40 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-cab-card border-t sm:border border-cab-border w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-cab-border">
+                <div class="flex items-center gap-2.5">
+                    <div id="modal-icon-box" class="w-9 h-9 rounded-xl bg-cab-blue/20 text-cab-blue flex items-center justify-center">
+                        <i data-lucide="navigation" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="modal-title" class="text-lg font-extrabold text-white">Parti Ora</h3>
+                        <p id="modal-subtitle" class="text-xs text-slate-400">Dove sei diretto? (Opzionale)</p>
+                    </div>
+                </div>
+                <button onclick="closeTripModal()" aria-label="Chiudi finestra"
+                    class="p-2.5 rounded-xl bg-cab-elevated text-slate-300 hover:text-white active:scale-95">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="trip-form" onsubmit="saveTripForm(event)" class="mt-4 space-y-4">
+                <input type="hidden" id="trip-mode" value="start_now">
+                <input type="hidden" id="trip-edit-id" value="">
+
+                <!-- Destinazione con chip rapidi -->
+                <div>
+                    <label for="trip-route" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                        Destinazione / Note Viaggio
+                    </label>
+                    <input type="text" id="trip-route" placeholder="Es. Milano → Bologna (oppure lascia vuoto)"
+                        class="w-full bg-cab-elevated border border-cab-border focus:border-cab-blue rounded-xl px-4 py-3.5 text-base font-semibold text-white placeholder-slate-500 outline-none">
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" onclick="fillRoute('Trasferta Nazionale')" class="text-xs bg-cab-bg border border-cab-border hover:border-cab-blue text-slate-300 px-2.5 py-1.5 rounded-lg">Trasferta Nazionale</button>
+                        <button type="button" onclick="fillRoute('Trasferta Estero')" class="text-xs bg-cab-bg border border-cab-border hover:border-cab-blue text-slate-300 px-2.5 py-1.5 rounded-lg">Trasferta Estero</button>
+                        <button type="button" onclick="fillRoute('Linea Nord - Sud')" class="text-xs bg-cab-bg border border-cab-border hover:border-cab-blue text-slate-300 px-2.5 py-1.5 rounded-lg">Linea Nord - Sud</button>
+                    </div>
+                </div>
+
+                <!-- Date Partenza / Rientro con vincolo dinamico min = partenza (Don Norman / ISO 9241-110) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="trip-start" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                            Data e Ora Partenza
+                        </label>
+                        <input type="datetime-local" id="trip-start" required onchange="onTripDatesOrRateChange(true)"
+                            class="w-full bg-cab-elevated border border-cab-border focus:border-cab-blue rounded-xl px-3 py-3 text-sm font-semibold text-white outline-none">
+                    </div>
+                    <div id="trip-end-wrapper">
+                        <label for="trip-end" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                            Data e Ora Rientro
+                        </label>
+                        <input type="datetime-local" id="trip-end" onchange="onTripDatesOrRateChange(true)"
+                            class="w-full bg-cab-elevated border border-cab-border focus:border-cab-blue rounded-xl px-3 py-3 text-sm font-semibold text-white outline-none">
+                    </div>
+                </div>
+
+                <!-- Campi extra per inserimento manuale o modifica viaggio nella cronologia -->
+                <div id="manual-extra-fields" class="hidden space-y-4">
+
+                    <!-- Tariffa Giornaliera applicata a questo viaggio (€/giorno) + scorciatoie rapide -->
+                    <div class="bg-cab-bg/90 border border-cab-border rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label for="trip-daily-rate" class="text-xs font-bold uppercase tracking-wider text-slate-300">
+                                Tariffa Giornaliera (€/g)
+                            </label>
+                            <span id="trip-duration-pill" class="px-2.5 py-0.5 rounded-lg bg-cab-blue/20 text-cab-blue text-xs font-extrabold">
+                                1 giorno
+                            </span>
+                        </div>
+
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-extrabold text-cab-emerald">€</span>
+                            <input type="number" step="0.01" min="0" id="trip-daily-rate" oninput="onTripDatesOrRateChange(true)"
+                                class="w-full bg-cab-elevated border border-cab-border focus:border-cab-emerald rounded-xl pl-8 pr-16 py-2.5 text-lg font-extrabold text-white outline-none">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">/ giorno</span>
+                        </div>
+
+                        <!-- Scorciatoie rapide tariffa -->
+                        <div class="grid grid-cols-4 gap-1.5 pt-0.5">
+                            <button type="button" onclick="applyModalDailyRate(dailyRate || 46.48)"
+                                class="py-1.5 px-1 rounded-lg bg-cab-elevated hover:bg-slate-700 border border-cab-emerald/40 text-center transition active:scale-95">
+                                <span class="block text-[11px] font-extrabold text-cab-emerald" id="shortcut-current-rate">€ 46,48</span>
+                                <span class="block text-[9px] text-slate-400">Attuale</span>
+                            </button>
+                            <button type="button" onclick="applyModalDailyRate(46.48)"
+                                class="py-1.5 px-1 rounded-lg bg-cab-elevated hover:bg-slate-700 border border-cab-border text-center transition active:scale-95">
+                                <span class="block text-[11px] font-extrabold text-white">€ 46,48</span>
+                                <span class="block text-[9px] text-slate-400">Italia</span>
+                            </button>
+                            <button type="button" onclick="applyModalDailyRate(60.00)"
+                                class="py-1.5 px-1 rounded-lg bg-cab-elevated hover:bg-slate-700 border border-cab-border text-center transition active:scale-95">
+                                <span class="block text-[11px] font-extrabold text-white">€ 60,00</span>
+                                <span class="block text-[9px] text-slate-400">Forfait</span>
+                            </button>
+                            <button type="button" onclick="applyModalDailyRate(77.47)"
+                                class="py-1.5 px-1 rounded-lg bg-cab-elevated hover:bg-slate-700 border border-cab-border text-center transition active:scale-95">
+                                <span class="block text-[11px] font-extrabold text-white">€ 77,47</span>
+                                <span class="block text-[9px] text-slate-400">Estero</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Importo Totale Viaggio (ricalcolato in tempo reale ma modificabile manualmente) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="trip-amount" class="block text-xs font-bold uppercase tracking-wider text-slate-300">
+                                Importo Totale Viaggio (€)
+                            </label>
+                            <button type="button" onclick="onTripDatesOrRateChange(true)"
+                                class="text-[11px] font-bold text-cab-blue hover:underline flex items-center gap-1">
+                                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                                <span>Ricalcola (Giorni × Tariffa)</span>
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-extrabold text-cab-emerald">€</span>
+                            <input type="number" step="0.01" min="0" id="trip-amount"
+                                class="w-full bg-cab-elevated border-2 border-cab-border focus:border-cab-blue rounded-xl pl-9 pr-4 py-3 text-xl font-extrabold text-white outline-none">
+                        </div>
+                        <p id="trip-calc-breakdown" class="text-[11px] text-slate-400 mt-1">
+                            Calcolo automatico: 1 giorno × € 46,48/giorno
+                        </p>
+                    </div>
+
+                    <!-- Stato Pagamento (Toggle rapido Ambra / Verde Smeraldo) -->
+                    <div>
+                        <span class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Stato Pagamento</span>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="paymentStatus" value="unpaid" class="peer sr-only" checked>
+                                <div class="p-3 rounded-xl border-2 border-cab-border bg-cab-elevated peer-checked:border-cab-amber peer-checked:bg-cab-amber/15 flex items-center justify-center gap-2 transition">
+                                    <i data-lucide="clock" class="w-4 h-4 text-cab-amber"></i>
+                                    <span class="font-extrabold text-xs text-white">DA PAGARE</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="paymentStatus" value="paid" class="peer sr-only">
+                                <div class="p-3 rounded-xl border-2 border-cab-border bg-cab-elevated peer-checked:border-cab-emerald peer-checked:bg-cab-emerald/15 flex items-center justify-center gap-2 transition">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4 text-cab-emerald"></i>
+                                    <span class="font-extrabold text-xs text-white">PAGATA</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="form-error" class="hidden p-3 rounded-xl bg-cab-rose/15 border border-cab-rose text-cab-rose text-xs font-bold"></div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeTripModal()"
+                        class="w-1/3 py-3.5 rounded-xl bg-cab-elevated border border-cab-border text-slate-300 font-bold text-sm active:scale-95 transition">
+                        Annulla
+                    </button>
+                    <button type="submit" id="trip-submit-btn"
+                        class="w-2/3 py-3.5 rounded-xl bg-cab-emerald hover:bg-emerald-400 text-slate-950 font-extrabold text-base shadow-lg flex items-center justify-center gap-2 active:scale-95 transition">
+                        <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                        <span>Inizia Trasferta</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- LOGICA APPLICATIVA JAVASCRIPT (Fatturato Live, Complimenti & Cronologia)  -->
+    <!-- ========================================================================= -->
+    <script>
+        const STORAGE_TRIPS_KEY = 'registro_trasferte_pro_trips_v2';
+        const STORAGE_RATE_KEY = 'registro_trasferte_pro_daily_rate_v2';
+
+        let trips = [];
+        let dailyRate = null; // null finché l'utente non lo imposta al primo avvio
+        let activeTab = 'live'; // 'live' | 'history' | 'settings'
+        let historyFilter = 'all'; // 'all' | 'unpaid' | 'paid'
+        let liveTickerInterval = null;
+        let justCompletedTripId = null;
+
+        // Messaggi motivazionali a rotazione per accompagnare il camionista
+        const MOTIVATIONAL_QUOTES = [
+            { title: "Grande lavoro su strada! 💪", text: "Ogni chilometro che macini sta costruendo il tuo guadagno. Avanti così!" },
+            { title: "Professionista della strada! 🚛", text: "Precisione, costanza e sacrificio: il tuo impegno vale oro." },
+            { title: "Fatturato in crescita! 📈", text: "Il tuo diario di bordo tiene traccia di ogni euro che ti spetta." },
+            { title: "Guida sicura e buon viaggio! 🛣️", text: "Ricorda di fare le tue pause regolari: la sicurezza viene sempre prima." }
+        ];
+
+        // Dati di esempio (solo 2 trasferte passate per mostrare subito la cronologia)
+        function getInitialExampleTrips(rate) {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+            const t1Start = new Date(now.getTime() - 2 * 24 * 3600 * 1000);
+            const t1End = new Date(now.getTime() - 1 * 24 * 3600 * 1000);
+
+            const t2Start = new Date(now.getTime() - 6 * 24 * 3600 * 1000);
+            const t2End = new Date(now.getTime() - 4 * 24 * 3600 * 1000);
+
+            return [
+                {
+                    id: 'demo-1',
+                    route: 'Milano → Bologna Interporto',
+                    start: toISO(t1Start),
+                    end: toISO(t1End),
+                    dailyRate: rate,
+                    amount: rate,
+                    status: 'unpaid'
+                },
+                {
+                    id: 'demo-2',
+                    route: 'Verona → Roma (2 giorni)',
+                    start: toISO(t2Start),
+                    end: toISO(t2End),
+                    dailyRate: rate,
+                    amount: Number((rate * 2).toFixed(2)),
+                    status: 'paid'
+                }
+            ];
+        }
+
+        // Avvio applicazione
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+
+            // Se la tariffa giornaliera non è ancora configurata, mostra subito la richiesta all'apertura!
+            if (dailyRate === null || isNaN(dailyRate) || dailyRate <= 0) {
+                openRateSetupModal(false);
+            }
+
+            renderAll();
+            startLiveEarningsTicker();
+        });
+
+        // Caricamento stato da localStorage
+        function loadState() {
+            try {
+                const savedRate = localStorage.getItem(STORAGE_RATE_KEY);
+                if (savedRate !== null && !isNaN(parseFloat(savedRate))) {
+                    dailyRate = parseFloat(savedRate);
+                }
+
+                const savedTrips = localStorage.getItem(STORAGE_TRIPS_KEY);
+                if (savedTrips) {
+                    trips = JSON.parse(savedTrips);
+                } else {
+                    const baseRate = dailyRate || 46.48;
+                    trips = getInitialExampleTrips(baseRate);
+                    saveTrips();
+                }
+            } catch (e) {
+                console.error('Errore lettura dati:', e);
+                trips = getInitialExampleTrips(46.48);
+            }
+        }
+
+        function saveTrips() {
+            try {
+                localStorage.setItem(STORAGE_TRIPS_KEY, JSON.stringify(trips));
+            } catch (e) {
+                console.error('Errore salvataggio trasferte:', e);
+            }
+        }
+
+        function saveRateToStorage(val) {
+            dailyRate = val;
+            try {
+                localStorage.setItem(STORAGE_RATE_KEY, String(val));
+            } catch (e) {
+                console.error('Errore salvataggio tariffa:', e);
+            }
+        }
+
+        // =========================================================================
+        // GESTIONE MODALE TARIFFA GIORNALIERA ("Quanto ti viene pagato al giorno?")
+        // =========================================================================
+        function openRateSetupModal(allowCancel = true) {
+            const modal = document.getElementById('rate-modal');
+            const input = document.getElementById('daily-rate-input');
+            const cancelBtn = document.getElementById('cancel-rate-btn');
+
+            input.value = dailyRate ? dailyRate.toFixed(2) : '46.48';
+
+            if (allowCancel && dailyRate !== null) {
+                cancelBtn.classList.remove('hidden');
+            } else {
+                cancelBtn.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function closeRateSetupModal() {
+            document.getElementById('rate-modal').classList.add('hidden');
+        }
+
+        function selectPresetRate(val) {
+            document.getElementById('daily-rate-input').value = val.toFixed(2);
+        }
+
+        function saveDailyRate(event) {
+            event.preventDefault();
+            const val = parseFloat(document.getElementById('daily-rate-input').value);
+            if (isNaN(val) || val <= 0) return;
+
+            const isFirstTime = (dailyRate === null);
+            saveRateToStorage(val);
+
+            // Se era il primo avvio, aggiorna anche gli importi delle 2 trasferte demo alla tariffa reale dell'autista
+            if (isFirstTime) {
+                trips = getInitialExampleTrips(val);
+                saveTrips();
+            }
+
+            closeRateSetupModal();
+            renderAll();
+            showToast(`Ottimo! Tariffa impostata a ${formatCurrency(val)}/giorno 💪`, 'success');
+        }
+
+        // =========================================================================
+        // CALCOLO GUADAGNO IN TEMPO REALE MENTRE SEI IN VIAGGIO
+        // =========================================================================
+        function calculateLiveTripStats(trip) {
+            const rate = dailyRate || 46.48;
+            const start = new Date(trip.start);
+            const now = new Date();
+            const diffMs = Math.max(0, now - start);
+
+            const totalSeconds = Math.floor(diffMs / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            // Calcolo proporzionale continuo al secondo basato sulla tariffa giornaliera (24h)
+            // Esempio: se tariffa è €48/giorno -> €2/ora -> matura centesimo dopo centesimo in tempo reale!
+            const exactDays = diffMs / (1000 * 60 * 60 * 24);
+            const liveEarned = exactDays * rate;
+
+            // Numero di giorni di trasferta maturati (minimo 1 giorno intero alla chiusura)
+            const billableDays = Math.max(1, Math.ceil(exactDays));
+            const projectedFullDayAmount = billableDays * rate;
+
+            return {
+                hours,
+                minutes,
+                seconds,
+                liveEarned,
+                billableDays,
+                projectedFullDayAmount
+            };
+        }
+
+        // Aggiorna ogni secondo il contatore live dei soldi maturati
+        function startLiveEarningsTicker() {
+            if (liveTickerInterval) clearInterval(liveTickerInterval);
+            liveTickerInterval = setInterval(() => {
+                const ongoing = trips.find(t => !t.end);
+                if (ongoing && activeTab === 'live') {
+                    const stats = calculateLiveTripStats(ongoing);
+                    const liveAmountEl = document.getElementById('live-earning-counter');
+                    const liveTimerEl = document.getElementById('live-duration-timer');
+                    const liveProjectedEl = document.getElementById('live-projected-amount');
+
+                    if (liveAmountEl) {
+                        liveAmountEl.textContent = `+ ${formatCurrencyExact(stats.liveEarned)}`;
+                    }
+                    if (liveTimerEl) {
+                        const pad = (n) => String(n).padStart(2, '0');
+                        liveTimerEl.textContent = `${stats.hours}h ${pad(stats.minutes)}m ${pad(stats.seconds)}s`;
+                    }
+                    if (liveProjectedEl) {
+                        liveProjectedEl.textContent = formatCurrency(stats.projectedFullDayAmount);
+                    }
+                }
+            }, 1000);
+        }
+
+        // =========================================================================
+        // NAVIGAZIONE TRA LE 3 SCHEDE (IN VIAGGIO / CRONOLOGIA / TARIFFA & UX)
+        // =========================================================================
+        function switchTab(tabName, optionalFilter = null) {
+            activeTab = tabName;
+            if (optionalFilter) {
+                historyFilter = optionalFilter;
+            }
+
+            document.getElementById('view-live').classList.toggle('hidden', tabName !== 'live');
+            document.getElementById('view-history').classList.toggle('hidden', tabName !== 'history');
+            document.getElementById('view-settings').classList.toggle('hidden', tabName !== 'settings');
+
+            const subtitles = {
+                live: 'Cruscotto & Guadagni Live',
+                history: 'Storico & Pagamenti',
+                settings: 'Tariffa & Ergonomia'
+            };
+            document.getElementById('header-subtitle').textContent = subtitles[tabName] || '';
+
+            renderAll();
+        }
+
+        function setHistoryFilter(filter) {
+            historyFilter = filter;
+            renderAll();
+        }
+
+        // =========================================================================
+        // RENDERING INTERFACCIA COMPLETA
+        // =========================================================================
+        function renderAll() {
+            const effectiveRate = dailyRate || 46.48;
+
+            // Aggiorna etichette tariffa
+            document.getElementById('header-daily-rate').textContent = `${formatCurrency(effectiveRate)}/g`;
+            document.getElementById('settings-daily-rate').textContent = formatCurrency(effectiveRate);
+
+            // Calcolo totali
+            const completedTrips = trips.filter(t => Boolean(t.end));
+            const unpaidTrips = completedTrips.filter(t => t.status === 'unpaid');
+            const paidTrips = completedTrips.filter(t => t.status === 'paid');
+
+            const totalUnpaid = unpaidTrips.reduce((s, t) => s + Number(t.amount), 0);
+            const totalPaid = paidTrips.reduce((s, t) => s + Number(t.amount), 0);
+
+            // Aggiorna card dashboard "In Viaggio"
+            document.getElementById('live-total-unpaid').textContent = formatCurrency(totalUnpaid);
+            document.getElementById('live-count-unpaid').textContent = `${unpaidTrips.length} ${unpaidTrips.length === 1 ? 'trasferta' : 'trasferte'}`;
+
+            document.getElementById('live-total-paid').textContent = formatCurrency(totalPaid);
+            document.getElementById('live-count-paid').textContent = `${paidTrips.length} ${paidTrips.length === 1 ? 'trasferta' : 'trasferte'}`;
+
+            // Aggiorna riepilogo "Cronologia"
+            document.getElementById('hist-total-unpaid').textContent = formatCurrency(totalUnpaid);
+            document.getElementById('hist-total-paid').textContent = formatCurrency(totalPaid);
+
+            // Aggiorna badge filtri
+            document.getElementById('badge-all').textContent = completedTrips.length;
+            document.getElementById('badge-unpaid').textContent = unpaidTrips.length;
+            document.getElementById('badge-paid').textContent = paidTrips.length;
+
+            // Badge rosso/ambra sul menu Cronologia se ci sono trasferte da farsi pagare
+            const navBadge = document.getElementById('nav-unpaid-badge');
+            if (unpaidTrips.length > 0) {
+                navBadge.textContent = unpaidTrips.length;
+                navBadge.classList.remove('hidden');
+            } else {
+                navBadge.classList.add('hidden');
+            }
+
+            // Pallino verde pulsante sul menu "In Viaggio" se c'è una trasferta attiva
+            const ongoing = trips.find(t => !t.end);
+            document.getElementById('nav-live-dot').classList.toggle('hidden', !ongoing);
+
+            updateMotivationBanner(ongoing, paidTrips.length, unpaidTrips.length);
+            renderLiveHero(ongoing, effectiveRate);
+            updateBottomNavStyles();
+            updateFilterTabsStyles();
+            renderHistoryList(completedTrips);
+
+            lucide.createIcons();
+        }
+
+        // Aggiorna il messaggio di complimenti dinamico
+        function updateMotivationBanner(ongoing, paidCount, unpaidCount) {
+            const titleEl = document.getElementById('motivation-title');
+            const textEl = document.getElementById('motivation-text');
+
+            if (ongoing) {
+                const stats = calculateLiveTripStats(ongoing);
+                titleEl.textContent = "Stai fatturando sul campo! 💪";
+                textEl.textContent = `Ottimo lavoro! Sei fuori da ${stats.hours}h ${stats.minutes}m e stai già maturando indennità di trasferta.`;
+            } else if (paidCount + unpaidCount > 0) {
+                const totalDone = paidCount + unpaidCount;
+                const quote = MOTIVATIONAL_QUOTES[totalDone % MOTIVATIONAL_QUOTES.length];
+                titleEl.textContent = quote.title;
+                textEl.textContent = `Hai già completato ${totalDone} ${totalDone === 1 ? 'trasferta' : 'trasferte'}. ${quote.text}`;
+            } else {
+                titleEl.textContent = "Pronto a macinare chilometri! 🚛";
+                textEl.textContent = "Premi il pulsante verde qui sotto appena parti per vedere salire il tuo guadagno.";
+            }
+        }
+
+        // Cruscotto Principale nella Tab 1 ("In Viaggio")
+        function renderLiveHero(ongoing, rate) {
+            const container = document.getElementById('live-hero-container');
+
+            if (ongoing) {
+                const stats = calculateLiveTripStats(ongoing);
+                const pad = (n) => String(n).padStart(2, '0');
+
+                container.innerHTML = `
+                    <div class="bg-gradient-to-b from-emerald-950/90 via-cab-card to-cab-card border-2 border-cab-emerald rounded-3xl p-5 shadow-2xl space-y-4 relative overflow-hidden">
+                        <!-- Intestazione Stato Live -->
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cab-emerald/20 border border-cab-emerald/40 text-cab-emerald text-xs font-extrabold uppercase tracking-wider">
+                                <span class="w-2.5 h-2.5 rounded-full bg-cab-emerald animate-ping"></span>
+                                Sei in Trasferta
+                            </span>
+                            <span id="live-duration-timer" class="text-xs font-extrabold text-white bg-cab-bg/90 px-3 py-1.5 rounded-xl border border-cab-border font-mono">
+                                ${stats.hours}h ${pad(stats.minutes)}m ${pad(stats.seconds)}s
+                            </span>
+                        </div>
+
+                        <!-- Contatore Soldi Fatturati in Tempo Reale -->
+                        <div class="bg-cab-bg/80 border border-cab-emerald/30 rounded-2xl p-4 text-center space-y-1">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+                                Stai fatturando ora (Live)
+                            </span>
+                            <div id="live-earning-counter" class="text-4xl sm:text-5xl font-extrabold text-cab-emerald tracking-tight font-mono">
+                                + ${formatCurrencyExact(stats.liveEarned)}
+                            </div>
+                            <div class="text-xs text-slate-300 pt-1">
+                                Indennità giornaliera maturata (${stats.billableDays}g):
+                                <strong id="live-projected-amount" class="text-white">${formatCurrency(stats.projectedFullDayAmount)}</strong>
+                            </div>
+                        </div>
+
+                        <!-- Dettagli Viaggio Corrente -->
+                        <div class="flex items-center justify-between text-xs text-slate-300 px-1">
+                            <span class="font-bold text-white truncate max-w-[60%]">📍 ${escapeHTML(ongoing.route)}</span>
+                            <span>Partito: <strong>${formatShortTime(ongoing.start)}</strong></span>
+                        </div>
+
+                        <!-- Pulsante Grande di Rientro (1-Tap) -->
+                        <button onclick="finishOngoingTrip('${ongoing.id}')"
+                            class="w-full py-4 px-5 rounded-2xl bg-cab-amber hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-extrabold text-base shadow-xl shadow-amber-950/50 flex items-center justify-center gap-2.5 transition-all">
+                            <i data-lucide="flag" class="w-5 h-5 fill-current"></i>
+                            <span>SONO RIENTRATO (Chiudi & Incassa)</span>
+                        </button>
+                    </div>
+                `;
+            } else {
+                // Nessun viaggio in corso: Pulsante Enorme 1-Tap "PARTI ORA"
+                container.innerHTML = `
+                    <div class="bg-cab-card border-2 border-cab-border rounded-3xl p-5 shadow-xl text-center space-y-4">
+                        <div class="space-y-1">
+                            <span class="inline-block px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">
+                                In attesa di partenza
+                            </span>
+                            <h2 class="text-xl font-extrabold text-white">Pronto a partire?</h2>
+                            <p class="text-xs text-slate-400">
+                                Tariffa attiva: <strong class="text-cab-emerald">${formatCurrency(rate)} al giorno</strong>
+                            </p>
+                        </div>
+
+                        <!-- Pulsante Primario Zona Pollice -->
+                        <button onclick="quickStartTripNow()"
+                            class="w-full py-5 px-5 rounded-2xl bg-cab-emerald hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-extrabold text-lg shadow-xl shadow-emerald-950/60 flex items-center justify-center gap-3 transition-all">
+                            <i data-lucide="play" class="w-6 h-6 fill-current"></i>
+                            <span>PARTI ORA (1-Tap)</span>
+                        </button>
+
+                        <button onclick="openStartWithDestinationModal()"
+                            class="text-xs font-bold text-cab-blue hover:text-blue-400 underline py-1">
+                            Oppure inserisci prima la destinazione →
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Avvio immediato con 1 solo tocco ("PARTI ORA")
+        function quickStartTripNow() {
+            const newTrip = {
+                id: 'trip-' + Date.now(),
+                route: 'Trasferta in corso',
+                start: getNowLocalISO(),
+                end: '',
+                amount: dailyRate || 46.48,
+                status: 'unpaid'
+            };
+            trips.unshift(newTrip);
+            saveTrips();
+            renderAll();
+            showToast('Buon viaggio! Il contatore dei tuoi guadagni è partito 🚛💨', 'success');
+        }
+
+        // Chiusura trasferta attiva con Modale Celebrativa + Complimenti
+        function finishOngoingTrip(id) {
+            const idx = trips.findIndex(t => t.id === id);
+            if (idx === -1) return;
+
+            const stats = calculateLiveTripStats(trips[idx]);
+            trips[idx].end = getNowLocalISO();
+            trips[idx].dailyRate = dailyRate || 46.48;
+            trips[idx].amount = Number(stats.projectedFullDayAmount.toFixed(2));
+            justCompletedTripId = id;
+
+            saveTrips();
+            renderAll();
+
+            // Mostra la modale celebrativa con i complimenti
+            document.getElementById('celebration-amount').textContent = formatCurrency(trips[idx].amount);
+            document.getElementById('celebration-route').textContent = `${trips[idx].route} (${stats.billableDays} ${stats.billableDays === 1 ? 'giorno' : 'giorni'})`;
+            document.getElementById('celebration-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        // Scelta stato pagamento direttamente dalla modale celebrativa
+        function finalizeCompletedTrip(status) {
+            if (justCompletedTripId) {
+                const idx = trips.findIndex(t => t.id === justCompletedTripId);
+                if (idx !== -1) {
+                    trips[idx].status = status;
+                    saveTrips();
+                }
+            }
+            document.getElementById('celebration-modal').classList.add('hidden');
+            justCompletedTripId = null;
+            renderAll();
+
+            const msg = status === 'paid'
+                ? 'Grande! Trasferta salvata tra quelle GIÀ PAGATE ✅'
+                : 'Perfetto! Trasferta salvata tra quelle DA FARSI PAGARE 💰';
+            showToast(msg, 'success');
+        }
+
+        // =========================================================================
+        // RENDER CRONOLOGIA VIAGGI (SCHEDA 2)
+        // =========================================================================
+        function renderHistoryList(completedTrips) {
+            const listEl = document.getElementById('trips-list');
+            let filtered = [...completedTrips];
+
+            if (historyFilter === 'unpaid') {
+                filtered = filtered.filter(t => t.status === 'unpaid');
+            } else if (historyFilter === 'paid') {
+                filtered = filtered.filter(t => t.status === 'paid');
+            }
+
+            filtered.sort((a, b) => new Date(b.start) - new Date(a.start));
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-cab-card border border-dashed border-cab-border rounded-2xl p-8 text-center space-y-2">
+                        <i data-lucide="calendar-check" class="w-10 h-10 text-slate-500 mx-auto"></i>
+                        <p class="text-sm font-bold text-slate-300">Nessuna trasferta in questa lista</p>
+                        <p class="text-xs text-slate-500">Le trasferte concluse appariranno qui automaticamente.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(trip => {
+                const isPaid = trip.status === 'paid';
+                const borderAccent = isPaid ? 'border-l-cab-emerald' : 'border-l-cab-amber';
+
+                const statusBadge = isPaid
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cab-emerald/15 text-cab-emerald text-xs font-extrabold"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> GIÀ PAGATA</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cab-amber/15 text-cab-amber text-xs font-extrabold"><i data-lucide="clock" class="w-3.5 h-3.5"></i> DA FARSI PAGARE</span>`;
+
+                const actionBtn = isPaid
+                    ? `<button onclick="toggleTripPaidStatus('${trip.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-cab-elevated hover:bg-slate-700 border border-cab-border text-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-cab-amber"></i>
+                        <span>Da Pagare</span>
+                       </button>`
+                    : `<button onclick="toggleTripPaidStatus('${trip.id}')" class="flex-1 py-2.5 px-3 rounded-xl bg-cab-emerald hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow active:scale-95 transition">
+                        <i data-lucide="banknote" class="w-4 h-4"></i>
+                        <span>SEGNA PAGATA</span>
+                       </button>`;
+
+                const tripDays = calculateBillableDaysBetween(trip.start, trip.end);
+                const appliedRate = trip.dailyRate || Number((trip.amount / tripDays).toFixed(2));
+
+                return `
+                    <article class="bg-cab-card border border-cab-border border-l-4 ${borderAccent} rounded-2xl p-4 shadow-md space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            ${statusBadge}
+                            <div class="text-right">
+                                <span class="text-lg font-extrabold text-white block leading-none">${formatCurrency(trip.amount)}</span>
+                                <span class="text-[11px] text-slate-400 font-medium">${tripDays} ${tripDays === 1 ? 'giorno' : 'giorni'} • ${formatCurrency(appliedRate)}/g</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-base font-extrabold text-white">${escapeHTML(trip.route)}</h3>
+                            <p class="text-xs text-slate-400 mt-1">
+                                Dal <strong>${formatShortDateTime(trip.start)}</strong> al <strong>${formatShortDateTime(trip.end)}</strong>
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-2 pt-1">
+                            ${actionBtn}
+                            <button onclick="openEditTripModal('${trip.id}')" aria-label="Modifica date e importo trasferta"
+                                class="py-2.5 px-3 rounded-xl bg-cab-blue/20 hover:bg-cab-blue/30 border border-cab-blue/50 text-cab-blue text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                <span>Modifica</span>
+                            </button>
+                            <button onclick="deleteTripWithUndo('${trip.id}')" aria-label="Elimina trasferta"
+                                class="p-2.5 rounded-xl bg-cab-elevated hover:bg-rose-950/60 border border-cab-border text-cab-rose active:scale-95 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // Cambio stato Pagata / Da Pagare con Undo immediato (Shneiderman #6)
+        function toggleTripPaidStatus(id) {
+            const idx = trips.findIndex(t => t.id === id);
+            if (idx === -1) return;
+
+            const oldStatus = trips[idx].status;
+            const newStatus = oldStatus === 'paid' ? 'unpaid' : 'paid';
+            trips[idx].status = newStatus;
+            saveTrips();
+            renderAll();
+
+            const msg = newStatus === 'paid'
+                ? `Ottimo! Incassati ${formatCurrency(trips[idx].amount)} 🎉`
+                : `Trasferta spostata in "Da farsi pagare"`;
+
+            showToast(msg, newStatus === 'paid' ? 'success' : 'warning', () => {
+                trips[idx].status = oldStatus;
+                saveTrips();
+                renderAll();
+            });
+        }
+
+        // Eliminazione immediata con pulsante ANNULLA (Undo) per zero attrito
+        function deleteTripWithUndo(id) {
+            const idx = trips.findIndex(t => t.id === id);
+            if (idx === -1) return;
+
+            const deleted = trips[idx];
+            trips.splice(idx, 1);
+            saveTrips();
+            renderAll();
+
+            showToast('Trasferta eliminata dalla cronologia.', 'warning', () => {
+                trips.splice(idx, 0, deleted);
+                saveTrips();
+                renderAll();
+            });
+        }
+
+        // =========================================================================
+        // MODALI: PARTENZA, INSERIMENTO PASSATA O MODIFICA VIAGGIO IN CRONOLOGIA
+        // =========================================================================
+        function calculateBillableDaysBetween(startISO, endISO) {
+            if (!startISO || !endISO) return 1;
+            const start = new Date(startISO);
+            const end = new Date(endISO);
+            const diffMs = end - start;
+            if (isNaN(diffMs) || diffMs <= 0) return 1;
+            const exactDays = diffMs / (1000 * 60 * 60 * 24);
+            return Math.max(1, Math.ceil(exactDays));
+        }
+
+        function formatDurationLabel(startISO, endISO) {
+            if (!startISO || !endISO) return '1 giorno';
+            const start = new Date(startISO);
+            const end = new Date(endISO);
+            const diffMs = end - start;
+            if (isNaN(diffMs) || diffMs < 0) return 'Data non valida';
+            const totalHours = Math.floor(diffMs / (1000 * 3600));
+            const days = calculateBillableDaysBetween(startISO, endISO);
+            return `${days} ${days === 1 ? 'giorno' : 'giorni'} (${totalHours}h)`;
+        }
+
+        function updateModalShortcutLabels() {
+            const current = dailyRate || 46.48;
+            const el = document.getElementById('shortcut-current-rate');
+            if (el) el.textContent = formatCurrency(current);
+        }
+
+        function applyModalDailyRate(rateVal) {
+            document.getElementById('trip-daily-rate').value = Number(rateVal).toFixed(2);
+            onTripDatesOrRateChange(true);
+        }
+
+        function onTripDatesOrRateChange(recalculateAmount = true) {
+            const startInput = document.getElementById('trip-start');
+            const endInput = document.getElementById('trip-end');
+            const rateInput = document.getElementById('trip-daily-rate');
+            const amountInput = document.getElementById('trip-amount');
+            const durationPill = document.getElementById('trip-duration-pill');
+            const breakdownEl = document.getElementById('trip-calc-breakdown');
+
+            // Vincolo dinamico Don Norman / ISO 9241-110: il rientro non può precedere la partenza
+            if (startInput.value) {
+                endInput.min = startInput.value;
+                if (endInput.value && new Date(endInput.value) < new Date(startInput.value)) {
+                    endInput.value = startInput.value;
+                }
+            }
+
+            const days = calculateBillableDaysBetween(startInput.value, endInput.value);
+            const rate = parseFloat(rateInput.value) || 0;
+            const computedTotal = Number((days * rate).toFixed(2));
+
+            if (durationPill) {
+                durationPill.textContent = formatDurationLabel(startInput.value, endInput.value);
+            }
+
+            if (recalculateAmount && amountInput) {
+                amountInput.value = computedTotal.toFixed(2);
+            }
+
+            if (breakdownEl) {
+                breakdownEl.textContent = `Calcolo automatico: ${days} ${days === 1 ? 'giorno' : 'giorni'} × ${formatCurrency(rate)}/giorno = ${formatCurrency(computedTotal)}`;
+            }
+        }
+
+        function openStartWithDestinationModal() {
+            document.getElementById('trip-form').reset();
+            document.getElementById('form-error').classList.add('hidden');
+            document.getElementById('trip-mode').value = 'start_now';
+            document.getElementById('trip-edit-id').value = '';
+            document.getElementById('modal-title').textContent = 'Parti Ora con Destinazione';
+            document.getElementById('modal-subtitle').textContent = 'Imposta la tratta e avvia il contatore guadagni';
+            document.getElementById('trip-start').value = getNowLocalISO();
+            document.getElementById('trip-end').value = '';
+            document.getElementById('trip-end-wrapper').classList.add('hidden');
+            document.getElementById('manual-extra-fields').classList.add('hidden');
+            document.getElementById('trip-submit-btn').innerHTML = `<i data-lucide="play" class="w-5 h-5 fill-current"></i><span>Parti Ora</span>`;
+
+            document.getElementById('trip-modal').classList.remove('hidden');
+            lucide.createIcons();
+            setTimeout(() => document.getElementById('trip-route').focus(), 100);
+        }
+
+        function openManualTripModal() {
+            document.getElementById('trip-form').reset();
+            document.getElementById('form-error').classList.add('hidden');
+            document.getElementById('trip-mode').value = 'manual_past';
+            document.getElementById('trip-edit-id').value = '';
+            document.getElementById('modal-title').textContent = 'Aggiungi Trasferta Passata';
+            document.getElementById('modal-subtitle').textContent = 'Registra un viaggio già effettuato';
+
+            const now = new Date();
+            const yesterday = new Date(now.getTime() - 24 * 3600 * 1000);
+            const pad = (n) => String(n).padStart(2, '0');
+            const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+            const defaultRate = dailyRate || 46.48;
+            document.getElementById('trip-start').value = toISO(yesterday);
+            document.getElementById('trip-end').value = toISO(now);
+            document.getElementById('trip-daily-rate').value = defaultRate.toFixed(2);
+            document.getElementById('trip-amount').value = defaultRate.toFixed(2);
+
+            updateModalShortcutLabels();
+            onTripDatesOrRateChange(true);
+
+            document.getElementById('trip-end-wrapper').classList.remove('hidden');
+            document.getElementById('manual-extra-fields').classList.remove('hidden');
+            document.getElementById('trip-submit-btn').innerHTML = `<i data-lucide="save" class="w-5 h-5"></i><span>Salva in Cronologia</span>`;
+
+            document.getElementById('trip-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openEditTripModal(id) {
+            const trip = trips.find(t => t.id === id);
+            if (!trip) return;
+
+            document.getElementById('trip-form').reset();
+            document.getElementById('form-error').classList.add('hidden');
+            document.getElementById('trip-mode').value = 'edit_existing';
+            document.getElementById('trip-edit-id').value = trip.id;
+            document.getElementById('modal-title').textContent = 'Modifica Viaggio';
+            document.getElementById('modal-subtitle').textContent = 'Aggiorna date, tariffa giornaliera o stato pagamento';
+
+            const days = calculateBillableDaysBetween(trip.start, trip.end);
+            const inferredRate = trip.dailyRate || Number((trip.amount / days).toFixed(2)) || (dailyRate || 46.48);
+
+            document.getElementById('trip-route').value = trip.route || '';
+            document.getElementById('trip-start').value = trip.start || '';
+            document.getElementById('trip-end').value = trip.end || '';
+            document.getElementById('trip-daily-rate').value = Number(inferredRate).toFixed(2);
+            document.getElementById('trip-amount').value = Number(trip.amount).toFixed(2);
+
+            const statusRadio = document.querySelector(`input[name="paymentStatus"][value="${trip.status || 'unpaid'}"]`);
+            if (statusRadio) statusRadio.checked = true;
+
+            updateModalShortcutLabels();
+            // Non sovrascrive l'importo già salvato all'apertura della modale, ma aggiorna durata e vincolo min
+            onTripDatesOrRateChange(false);
+
+            document.getElementById('trip-end-wrapper').classList.remove('hidden');
+            document.getElementById('manual-extra-fields').classList.remove('hidden');
+            document.getElementById('trip-submit-btn').innerHTML = `<i data-lucide="check" class="w-5 h-5 stroke-[3]"></i><span>Salva Modifiche</span>`;
+
+            document.getElementById('trip-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeTripModal() {
+            document.getElementById('trip-modal').classList.add('hidden');
+        }
+
+        function fillRoute(text) {
+            document.getElementById('trip-route').value = text;
+        }
+
+        function saveTripForm(event) {
+            event.preventDefault();
+            const mode = document.getElementById('trip-mode').value;
+            const editId = document.getElementById('trip-edit-id').value;
+            const route = document.getElementById('trip-route').value.trim() || 'Trasferta su strada';
+            const start = document.getElementById('trip-start').value;
+            const end = document.getElementById('trip-end').value;
+            const errorEl = document.getElementById('form-error');
+            errorEl.classList.add('hidden');
+
+            if (mode === 'start_now') {
+                trips.unshift({
+                    id: 'trip-' + Date.now(),
+                    route,
+                    start,
+                    end: '',
+                    dailyRate: dailyRate || 46.48,
+                    amount: dailyRate || 46.48,
+                    status: 'unpaid'
+                });
+                saveTrips();
+                closeTripModal();
+                switchTab('live');
+                showToast('Viaggio avviato! Il contatore live sta fatturando 💪', 'success');
+                return;
+            }
+
+            if (!end || new Date(end) < new Date(start)) {
+                errorEl.textContent = 'La data e ora di rientro non possono essere precedenti alla partenza.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            const appliedDailyRate = parseFloat(document.getElementById('trip-daily-rate').value) || (dailyRate || 46.48);
+            const amount = parseFloat(document.getElementById('trip-amount').value);
+            const finalAmount = isNaN(amount) ? appliedDailyRate : Number(amount.toFixed(2));
+            const status = document.querySelector('input[name="paymentStatus"]:checked').value;
+
+            if (mode === 'edit_existing' && editId) {
+                const idx = trips.findIndex(t => t.id === editId);
+                if (idx !== -1) {
+                    const previousTripSnapshot = { ...trips[idx] };
+                    trips[idx] = {
+                        ...trips[idx],
+                        route,
+                        start,
+                        end,
+                        dailyRate: Number(appliedDailyRate.toFixed(2)),
+                        amount: finalAmount,
+                        status
+                    };
+                    saveTrips();
+                    closeTripModal();
+                    renderAll();
+
+                    // Regola d'Oro #6 di Shneiderman: Undo immediato per annullare le modifiche
+                    showToast('Viaggio aggiornato con successo! ✅', 'success', () => {
+                        trips[idx] = previousTripSnapshot;
+                        saveTrips();
+                        renderAll();
+                    });
+                }
+            } else {
+                trips.unshift({
+                    id: 'trip-' + Date.now(),
+                    route,
+                    start,
+                    end,
+                    dailyRate: Number(appliedDailyRate.toFixed(2)),
+                    amount: finalAmount,
+                    status
+                });
+                saveTrips();
+                closeTripModal();
+                renderAll();
+                showToast('Trasferta aggiunta alla cronologia!', 'success');
+            }
+        }
+
+        // Ripristino dati di esempio
+        function resetDemoData() {
+            const rate = dailyRate || 46.48;
+            trips = getInitialExampleTrips(rate);
+            saveTrips();
+            renderAll();
+            showToast('Dati di esempio ripristinati.', 'info');
+        }
+
+        // =========================================================================
+        // STILI MENU INFERIORE E FILTRI
+        // =========================================================================
+        function updateBottomNavStyles() {
+            const tabs = ['live', 'history', 'settings'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === activeTab) {
+                    btn.className = 'flex flex-col items-center justify-center py-2 px-1 rounded-2xl bg-cab-emerald/15 text-cab-emerald border border-cab-emerald/30 transition-all';
+                } else {
+                    btn.className = 'flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-slate-400 hover:text-slate-200 transition-all';
+                }
+            });
+        }
+
+        function updateFilterTabsStyles() {
+            const filters = ['all', 'unpaid', 'paid'];
+            filters.forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (f === historyFilter) {
+                    btn.className = 'py-2.5 px-2 rounded-xl text-xs font-extrabold transition-all text-center bg-cab-blue text-white shadow';
+                } else {
+                    btn.className = 'py-2.5 px-2 rounded-xl text-xs font-bold transition-all text-center text-slate-400 hover:text-white';
+                }
+            });
+        }
+
+        // =========================================================================
+        // FUNZIONI DI UTILITÀ E FORMATTAZIONE
+        // =========================================================================
+        function formatCurrency(val) {
+            return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(val || 0);
+        }
+
+        function formatCurrencyExact(val) {
+            return new Intl.NumberFormat('it-IT', {
+                style: 'currency',
+                currency: 'EUR',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(val || 0);
+        }
+
+        function formatShortTime(isoStr) {
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatShortDateTime(isoStr) {
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleString('it-IT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function getNowLocalISO() {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        }
+
+        function showToast(message, type = 'info', undoCallback = null) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-slate-900 border-cab-emerald text-white',
+                warning: 'bg-slate-900 border-cab-amber text-white',
+                info: 'bg-slate-900 border-cab-blue text-white'
+            };
+
+            toast.className = `pointer-events-auto border-2 ${colors[type] || colors.info} rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3 transition-all duration-300`;
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'text-xs font-bold leading-snug';
+            textSpan.textContent = message;
+            toast.appendChild(textSpan);
+
+            if (undoCallback) {
+                const undoBtn = document.createElement('button');
+                undoBtn.className = 'px-3 py-1.5 rounded-xl bg-white text-slate-950 font-extrabold text-xs shrink-0 active:scale-95 transition';
+                undoBtn.textContent = 'ANNULLA';
+                undoBtn.onclick = () => {
+                    undoCallback();
+                    toast.remove();
+                };
+                toast.appendChild(undoBtn);
+            }
+
+            container.innerHTML = '';
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.classList.add('opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 5000);
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
